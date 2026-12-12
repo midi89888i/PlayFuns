@@ -307,7 +307,8 @@ public func drawPulseTunnelTheme(
             align: DashTextAlign.right, monoDigits: true
         )
     }
-    if let percent = bat.percentText {
+    if bat.percent != nil {
+        let percent = bat.percentText
         canvas.drawText(
             text: "\(percent)",
             x: rightRect.maxX, y: rightRect.midY + mHy(m, 22.0),

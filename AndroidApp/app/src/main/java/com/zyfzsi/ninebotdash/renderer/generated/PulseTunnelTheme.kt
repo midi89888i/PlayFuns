@@ -216,9 +216,8 @@ fun drawPulseTunnelTheme(canvas: DashCanvas, powerFX: PowerFXState, reactiveFX: 
         val voltage = _opt2
         canvas.drawText( text = "${voltage}", x = rightRect.maxX, y = rightRect.midY, size = mSp(m, 19.0), weight = DashFontWeight.BOLD, color = pal.accentPrimary, align = DashTextAlign.RIGHT, monoDigits = true )
     }
-    val _opt3 = bat.percentText
-    if (_opt3 != null) {
-        val percent = _opt3
+    if (bat.percent != null) {
+        val percent = bat.percentText
         canvas.drawText( text = "${percent}", x = rightRect.maxX, y = rightRect.midY + mHy(m, 22.0), size = mSp(m, 15.0), weight = DashFontWeight.SEMIBOLD, color = withAlpha(pal.textMuted, 0.95), align = DashTextAlign.RIGHT, monoDigits = true )
     }
 
