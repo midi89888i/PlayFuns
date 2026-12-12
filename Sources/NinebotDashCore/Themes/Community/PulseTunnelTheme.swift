@@ -275,8 +275,8 @@ public func drawPulseTunnelTheme(
         let span = dMax(120.0, rightRect.maxX - leftRect.minX)
         let tireWidth = dMin(span, mWx(m, 300.0))
         let tireRect = DashRect(x: leftRect.minX + (span - tireWidth) * 0.5,
-                                y: leftRect.minY + mHy(m, 4.0),
-                                width: tireWidth, height: mHy(m, 24.0))
+                                y: leftRect.minY + mHy(m, 2.0),
+                                width: tireWidth, height: mHy(m, 38.0))
         drawTirePressureWidget(canvas: canvas, rect: tireRect, ctx: ctx, pal: pal, showFrame: false)
     }
 
