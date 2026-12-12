@@ -119,6 +119,37 @@ private fun gundamArc(canvas: DashCanvas, cx: Double, cy: Double, rx: Double, ry
 
 // MARK: - Entry
 
+// MARK: - Spec v3.3 compact TPMS wheel row
+
+/// Frameless front/rear tire pressure + temperature row (`● F 2.4 25°C`),
+/// value sized inside 16.0...19.0pt on 5" per Spec v3.3, no `bar` unit.
+private fun drawGundamWheelTire(canvas: DashCanvas, x0: Double, cy: Double, wheelTag: String, pressureBar: Double?, tempC: Double?, pal: DashThemePalette, alpha: Double) {
+    val p = pressureBar ?: 2.4
+    val t = tempC ?: 25.0
+    val critical = (pressureBar != null && (p < 1.55 || p > 3.35)) || (tempC != null && t >= 62.0)
+    val warning = (pressureBar != null && (p < 1.85 || p > 3.10)) || (tempC != null && t >= 52.0)
+    val dotCol = if (critical) pal.accentDanger else (if (warning) pal.accentWarn else pal.accentPrimary)
+    val numCol = if (critical) pal.accentDanger else (if (warning) pal.accentWarn else pal.textPrimary)
+
+    val tagPt: Double = 13.5
+    val valPt: Double = 17.5
+    val dotR: Double = 2.8
+
+    canvas.fillCircle( cx = x0 + dotR, cy = cy, radius = dotR, color = withAlpha(dotCol, (if (critical || warning) 1.0 else 0.85) * alpha) )
+
+    val tagX = x0 + dotR * 2.0 + 5.0
+    canvas.drawText( text = wheelTag, x = tagX, y = cy, size = tagPt, weight = DashFontWeight.BOLD, color = withAlpha(if (critical || warning) dotCol else pal.textMuted, alpha), align = DashTextAlign.LEFT, monoDigits = true )
+
+    val valX = tagX + tagPt * 0.98
+    val pStr = if (pressureBar != null) fmt1(pressureBar ?: 0.0) else "--"
+    canvas.drawText( text = pStr, x = valX, y = cy, size = valPt, weight = DashFontWeight.HEAVY, color = withAlpha(numCol, alpha), align = DashTextAlign.LEFT, monoDigits = true )
+
+    val tempX = valX + valPt * 1.98
+    val tStr = if (tempC != null) "${roundInt(tempC ?: 0.0)}°C" else "--°C"
+    val tempHot = (critical || warning) && (tempC ?: 25.0) >= 52.0
+    canvas.drawText( text = tStr, x = tempX, y = cy + 0.5, size = tagPt, weight = DashFontWeight.SEMIBOLD, color = withAlpha(if (tempHot) dotCol else pal.textSecondary, 0.90 * alpha), align = DashTextAlign.LEFT, monoDigits = true )
+}
+
 fun drawGundamRX78Theme(canvas: DashCanvas, powerFX: PowerFXState, reactiveFX: ReactiveThemeState, s: TelemetrySnapshot) {
     val ctx = beginReactiveThemeFrame( themeKey = "gundamrx78", canvas = canvas, state = reactiveFX, powerFX = powerFX, s = s )
     val pal = gundamPalette()
@@ -200,6 +231,15 @@ fun drawGundamRX78Theme(canvas: DashCanvas, powerFX: PowerFXState, reactiveFX: R
         powerText = "${roundInt(power)} W"
     }
     canvas.drawText( text = powerText, x = sp.width * 0.965, y = sp.height * 0.075, size = sp.height * 0.030, weight = DashFontWeight.BOLD, color = withAlpha(gbCyan, 0.90), align = DashTextAlign.RIGHT )
+
+    // Spec v3.3: frameless F/R TPMS in the free bottom-left zone
+    if (hasPriorityTirePressure(ctx)) {
+        val tpAlpha = dClamp(ctx.fx.tireMix, 0.0, 1.0)
+        val tp = ctx.effectiveTires
+        val tpY = sp.height * 0.845
+        drawGundamWheelTire( canvas = canvas, x0 = sp.width * 0.030, cy = tpY, wheelTag = "F", pressureBar = tp.frontPressureBar, tempC = tp.frontTemperatureC, pal = pal, alpha = tpAlpha )
+        drawGundamWheelTire( canvas = canvas, x0 = sp.width * 0.030, cy = tpY + sp.height * 0.062, wheelTag = "R", pressureBar = tp.rearPressureBar, tempC = tp.rearTemperatureC, pal = pal, alpha = tpAlpha )
+    }
 
     canvas.restore()
 }

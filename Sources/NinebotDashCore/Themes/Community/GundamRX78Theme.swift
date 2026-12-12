@@ -134,6 +134,78 @@ private func gundamArc(canvas: DashCanvas, cx: Double, cy: Double,
 
 // MARK: - Entry
 
+// MARK: - Spec v3.3 compact TPMS wheel row
+
+/// Frameless front/rear tire pressure + temperature row (`● F 2.4 25°C`),
+/// value sized inside 16.0...19.0pt on 5" per Spec v3.3, no `bar` unit.
+private func drawGundamWheelTire(
+    canvas: DashCanvas,
+    x0: Double,
+    cy: Double,
+    wheelTag: String,
+    pressureBar: Double?,
+    tempC: Double?,
+    pal: DashThemePalette,
+    alpha: Double
+) {
+    let p = pressureBar ?? 2.4
+    let t = tempC ?? 25.0
+    let critical = (pressureBar != nil && (p < 1.55 || p > 3.35)) || (tempC != nil && t >= 62.0)
+    let warning = (pressureBar != nil && (p < 1.85 || p > 3.10)) || (tempC != nil && t >= 52.0)
+    let dotCol = critical ? pal.accentDanger : (warning ? pal.accentWarn : pal.accentPrimary)
+    let numCol = critical ? pal.accentDanger : (warning ? pal.accentWarn : pal.textPrimary)
+
+    let tagPt: Double = 13.5
+    let valPt: Double = 17.5
+    let dotR: Double = 2.8
+
+    canvas.fillCircle(
+        cx: x0 + dotR,
+        cy: cy,
+        radius: dotR,
+        color: withAlpha(dotCol, (critical || warning ? 1.0 : 0.85) * alpha)
+    )
+
+    let tagX = x0 + dotR * 2.0 + 5.0
+    canvas.drawText(
+        text: wheelTag,
+        x: tagX,
+        y: cy,
+        size: tagPt,
+        weight: DashFontWeight.bold,
+        color: withAlpha(critical || warning ? dotCol : pal.textMuted, alpha),
+        align: DashTextAlign.left,
+        monoDigits: true
+    )
+
+    let valX = tagX + tagPt * 0.98
+    let pStr = pressureBar != nil ? fmt1(pressureBar ?? 0.0) : "--"
+    canvas.drawText(
+        text: pStr,
+        x: valX,
+        y: cy,
+        size: valPt,
+        weight: DashFontWeight.heavy,
+        color: withAlpha(numCol, alpha),
+        align: DashTextAlign.left,
+        monoDigits: true
+    )
+
+    let tempX = valX + valPt * 1.98
+    let tStr = tempC != nil ? "\(roundInt(tempC ?? 0.0))°C" : "--°C"
+    let tempHot = (critical || warning) && (tempC ?? 25.0) >= 52.0
+    canvas.drawText(
+        text: tStr,
+        x: tempX,
+        y: cy + 0.5,
+        size: tagPt,
+        weight: DashFontWeight.semibold,
+        color: withAlpha(tempHot ? dotCol : pal.textSecondary, 0.90 * alpha),
+        align: DashTextAlign.left,
+        monoDigits: true
+    )
+}
+
 public func drawGundamRX78Theme(
     canvas: DashCanvas,
     powerFX: PowerFXState,
@@ -290,6 +362,33 @@ public func drawGundamRX78Theme(
         color: withAlpha(gbCyan, 0.90),
         align: DashTextAlign.right
     )
+
+    // Spec v3.3: frameless F/R TPMS in the free bottom-left zone
+    if hasPriorityTirePressure(ctx) {
+        let tpAlpha = dClamp(ctx.fx.tireMix, 0.0, 1.0)
+        let tp = ctx.effectiveTires
+        let tpY = sp.height * 0.845
+        drawGundamWheelTire(
+            canvas: canvas,
+            x0: sp.width * 0.030,
+            cy: tpY,
+            wheelTag: "F",
+            pressureBar: tp.frontPressureBar,
+            tempC: tp.frontTemperatureC,
+            pal: pal,
+            alpha: tpAlpha
+        )
+        drawGundamWheelTire(
+            canvas: canvas,
+            x0: sp.width * 0.030,
+            cy: tpY + sp.height * 0.062,
+            wheelTag: "R",
+            pressureBar: tp.rearPressureBar,
+            tempC: tp.rearTemperatureC,
+            pal: pal,
+            alpha: tpAlpha
+        )
+    }
 
     canvas.restore()
 }
